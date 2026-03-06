@@ -1,0 +1,1959 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atelier RAG Pedagogique</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              canvas: "#f6efe4",
+              ink: "#14213d",
+              ember: "#d95d39",
+              pine: "#2a6f63",
+              lemon: "#f4d35e",
+              fog: "#f8fafc",
+              steel: "#64748b"
+            },
+            fontFamily: {
+              display: ["Space Grotesk", "sans-serif"],
+              mono: ["IBM Plex Mono", "monospace"]
+            },
+            boxShadow: {
+              soft: "0 22px 70px rgba(20, 33, 61, 0.13)"
+            }
+          }
+        }
+      };
+    </script>
+    <style>
+      :root {
+        --bg-a: #fff8ef;
+        --bg-b: #e1f2ea;
+        --bg-c: #fdd8c8;
+        --panel: rgba(255, 255, 255, 0.8);
+        --line: rgba(20, 33, 61, 0.1);
+        --text: #14213d;
+        --muted: #526077;
+      }
+
+      body {
+        font-family: "Space Grotesk", sans-serif;
+        color: var(--text);
+        min-height: 100vh;
+        max-width: 100%;
+        background:
+          radial-gradient(circle at top left, var(--bg-b), transparent 30%),
+          radial-gradient(
+            circle at 85% 15%,
+            rgba(244, 211, 94, 0.35),
+            transparent 22%
+          ),
+          radial-gradient(circle at bottom right, var(--bg-c), transparent 30%),
+          linear-gradient(135deg, #fffdf9 0%, var(--bg-a) 100%);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      pre,
+      code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      .wrap-anywhere {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      .glass {
+        background: var(--panel);
+        min-width: 0;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--line);
+      }
+
+      .grid-dots {
+        background-image: radial-gradient(
+          rgba(20, 33, 61, 0.08) 1px,
+          transparent 1px
+        );
+        background-size: 18px 18px;
+      }
+
+      .custom-scroll::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+
+      .custom-scroll::-webkit-scrollbar-thumb {
+        background: rgba(20, 33, 61, 0.22);
+        border-radius: 999px;
+      }
+
+      .metric-bar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.3),
+          transparent 45%
+        );
+      }
+    </style>
+  </head>
+  <body class="overflow-x-hidden">
+    <main
+      class="mx-auto flex min-h-screen max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8"
+    >
+      <section class="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div
+          class="glass grid-dots relative overflow-hidden rounded-[2rem] p-6 shadow-soft sm:p-8 lg:p-10"
+        >
+          <div
+            class="absolute -left-8 top-10 h-28 w-28 rounded-full bg-ember/15 blur-3xl"
+          ></div>
+          <div
+            class="absolute bottom-6 right-4 h-36 w-36 rounded-full bg-pine/15 blur-3xl"
+          ></div>
+
+          <div class="relative">
+            <p class="font-mono text-xs uppercase tracking-[0.35em] text-pine">
+              RAG Workshop
+            </p>
+            <h1
+              class="mt-4 max-w-3xl text-4xl font-bold leading-tight sm:text-5xl"
+            >
+              Montrer un Retrieval Augmented Generation de bout en bout.
+            </h1>
+            <p
+              class="mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg"
+            >
+              Cette page unique permet de configurer OpenAI ou LM Studio,
+              charger des documents texte, visualiser le chunking, indexer dans
+              une mini base vectorielle locale, puis poser une question et
+              obtenir une reponse appuyee sur des sources citees.
+            </p>
+          </div>
+
+          <div class="relative mt-8 grid gap-4 sm:grid-cols-4">
+            <div class="rounded-3xl border border-white/70 bg-white/75 p-4">
+              <p
+                class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+              >
+                1. Config
+              </p>
+              <p class="mt-2 text-sm text-slate-700">
+                Choisir le fournisseur, l'endpoint et les modeles.
+              </p>
+            </div>
+            <div class="rounded-3xl border border-white/70 bg-white/75 p-4">
+              <p
+                class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+              >
+                2. Chunking
+              </p>
+              <p class="mt-2 text-sm text-slate-700">
+                Decouper les documents en morceaux exploitables.
+              </p>
+            </div>
+            <div class="rounded-3xl border border-white/70 bg-white/75 p-4">
+              <p
+                class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+              >
+                3. Indexing
+              </p>
+              <p class="mt-2 text-sm text-slate-700">
+                Calculer les embeddings et ranger les chunks.
+              </p>
+            </div>
+            <div class="rounded-3xl border border-white/70 bg-white/75 p-4">
+              <p
+                class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+              >
+                4. Answer
+              </p>
+              <p class="mt-2 text-sm text-slate-700">
+                Retriever les meilleurs passages puis generer.
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="relative mt-10 rounded-[1.75rem] border border-slate-200/80 bg-ink p-5 text-white"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.3em] text-slate-400"
+                >
+                  Pipeline visible
+                </p>
+                <p class="mt-2 text-lg font-semibold">
+                  Documents -> Chunks -> Embeddings -> Similarites -> Reponse
+                </p>
+              </div>
+              <span
+                class="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-xs text-slate-200"
+              >
+                100% HTML + JS + Tailwind CDN
+              </span>
+            </div>
+            <div class="mt-6 grid gap-4 md:grid-cols-5">
+              <div class="rounded-2xl bg-white/10 p-3">
+                <p
+                  class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-300"
+                >
+                  Input
+                </p>
+                <p class="mt-2 text-sm text-slate-100">Documents texte</p>
+              </div>
+              <div class="rounded-2xl bg-white/10 p-3">
+                <p
+                  class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-300"
+                >
+                  Split
+                </p>
+                <p class="mt-2 text-sm text-slate-100">Chunk size + overlap</p>
+              </div>
+              <div class="rounded-2xl bg-white/10 p-3">
+                <p
+                  class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-300"
+                >
+                  Store
+                </p>
+                <p class="mt-2 text-sm text-slate-100">Tableau JS vectoriel</p>
+              </div>
+              <div class="rounded-2xl bg-white/10 p-3">
+                <p
+                  class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-300"
+                >
+                  Retrieve
+                </p>
+                <p class="mt-2 text-sm text-slate-100">
+                  Cosine similarity top-k
+                </p>
+              </div>
+              <div class="rounded-2xl bg-white/10 p-3">
+                <p
+                  class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-300"
+                >
+                  Generate
+                </p>
+                <p class="mt-2 text-sm text-slate-100">
+                  Reponse avec citations
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass rounded-[2rem] p-6 shadow-soft sm:p-8">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p
+                class="font-mono text-xs uppercase tracking-[0.35em] text-slate-500"
+              >
+                Configuration
+              </p>
+              <h2 class="mt-3 text-2xl font-bold">
+                Choisir le moteur de la demo
+              </h2>
+            </div>
+            <span
+              class="rounded-full border border-ember/30 bg-ember/10 px-3 py-1 font-mono text-xs text-ember"
+            >
+              Cle API cote navigateur
+            </span>
+          </div>
+
+          <div class="mt-6 grid gap-5">
+            <div>
+              <span class="mb-2 block text-sm font-medium text-slate-700"
+                >Fournisseur</span
+              >
+              <div class="grid gap-3 sm:grid-cols-2">
+                <button
+                  id="providerOpenAI"
+                  class="provider-btn rounded-3xl border border-slate-300 bg-white/85 px-4 py-4 text-left transition hover:border-ink"
+                  data-provider="openai"
+                >
+                  <span class="block text-base font-semibold text-slate-900"
+                    >OpenAI</span
+                  >
+                  <span class="mt-1 block text-sm text-slate-600"
+                    >Embeddings et chat via l'API OpenAI.</span
+                  >
+                </button>
+                <button
+                  id="providerLmStudio"
+                  class="provider-btn rounded-3xl border border-slate-300 bg-white/85 px-4 py-4 text-left transition hover:border-ink"
+                  data-provider="lmstudio"
+                >
+                  <span class="block text-base font-semibold text-slate-900"
+                    >LM Studio</span
+                  >
+                  <span class="mt-1 block text-sm text-slate-600"
+                    >Serveur local compatible OpenAI.</span
+                  >
+                </button>
+              </div>
+            </div>
+
+            <label class="block">
+              <span class="mb-2 block text-sm font-medium text-slate-700"
+                >Base URL</span
+              >
+              <input
+                id="baseUrl"
+                type="text"
+                class="w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                autocomplete="off"
+              />
+              <span class="mt-2 block text-xs text-slate-500">
+                OpenAI: `https://api.openai.com/v1` . LM Studio:
+                `http://127.0.0.1:1234/v1`.
+              </span>
+            </label>
+
+            <label class="block" id="apiKeyField">
+              <span class="mb-2 block text-sm font-medium text-slate-700"
+                >Cle API</span
+              >
+              <input
+                id="apiKey"
+                type="password"
+                placeholder="sk-..."
+                class="w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                autocomplete="off"
+              />
+              <span class="mt-2 block text-xs text-amber-700">
+                Pedagogique: la cle est stockee dans `localStorage`. Ne pas
+                faire cela en production.
+              </span>
+            </label>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="block">
+                <span class="mb-2 block text-sm font-medium text-slate-700"
+                  >Modele embedding</span
+                >
+                <input
+                  id="embeddingModel"
+                  type="text"
+                  class="w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                />
+              </label>
+              <label class="block">
+                <span class="mb-2 block text-sm font-medium text-slate-700"
+                  >Modele chat</span
+                >
+                <input
+                  id="chatModel"
+                  type="text"
+                  class="w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                />
+              </label>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-3">
+              <label class="block">
+                <span class="mb-2 block text-sm font-medium text-slate-700"
+                  >Chunk size</span
+                >
+                <input
+                  id="chunkSize"
+                  type="number"
+                  min="180"
+                  max="2200"
+                  step="20"
+                  value="500"
+                  class="w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                />
+                <span class="mt-2 block text-xs text-slate-500"
+                  >Nombre de caracteres par chunk.</span
+                >
+              </label>
+              <label class="block">
+                <span class="mb-2 block text-sm font-medium text-slate-700"
+                  >Overlap</span
+                >
+                <input
+                  id="chunkOverlap"
+                  type="number"
+                  min="0"
+                  max="600"
+                  step="10"
+                  value="80"
+                  class="w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                />
+                <span class="mt-2 block text-xs text-slate-500"
+                  >Chevauchement pour conserver le contexte.</span
+                >
+              </label>
+              <label class="block">
+                <span class="mb-2 block text-sm font-medium text-slate-700"
+                  >Top-K</span
+                >
+                <input
+                  id="topK"
+                  type="number"
+                  min="1"
+                  max="8"
+                  step="1"
+                  value="4"
+                  class="w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                />
+                <span class="mt-2 block text-xs text-slate-500"
+                  >Nombre de passages recuperes avant generation.</span
+                >
+              </label>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <button
+                id="saveSettingsButton"
+                class="rounded-2xl bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              >
+                Sauvegarder la configuration
+              </button>
+              <button
+                id="loadSampleButton"
+                class="rounded-2xl border border-slate-300 bg-white/85 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-white"
+              >
+                Charger des exemples
+              </button>
+            </div>
+
+            <div
+              id="statusBox"
+              class="rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-700"
+            >
+              Configurez le fournisseur, chargez des documents texte, puis
+              lancez l'indexation.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mt-6 grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+        <div class="space-y-6">
+          <div class="glass rounded-[2rem] p-6 shadow-soft sm:p-7">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.35em] text-slate-500"
+                >
+                  Corpus
+                </p>
+                <h2 class="mt-3 text-2xl font-bold">
+                  Charger des documents texte
+                </h2>
+              </div>
+              <span
+                class="rounded-full border border-pine/30 bg-pine/10 px-3 py-1 font-mono text-xs text-pine"
+              >
+                .txt .md .markdown .csv .json .log
+              </span>
+            </div>
+
+            <div class="mt-6 grid gap-4">
+              <label
+                class="block rounded-[1.5rem] border border-dashed border-slate-300 bg-white/70 p-5"
+              >
+                <span class="block text-sm font-medium text-slate-700"
+                  >Selectionner un ou plusieurs fichiers texte</span
+                >
+                <input
+                  id="fileInput"
+                  type="file"
+                  multiple
+                  accept=".txt,.text,.md,.markdown,.mdown,.mkd,.mkdn,.csv,.json,.log,text/plain,text/markdown,text/x-markdown,application/markdown,text/csv,application/json"
+                  class="mt-4 block w-full text-sm text-slate-600 file:mr-4 file:rounded-2xl file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white"
+                />
+                <span class="mt-3 block text-xs text-slate-500">
+                  L'application refuse les formats non textuels pour garder la
+                  demo lisible.
+                </span>
+              </label>
+
+              <label class="block">
+                <span class="mb-2 block text-sm font-medium text-slate-700"
+                  >Ou coller un document manuellement</span
+                >
+                <textarea
+                  id="manualDocText"
+                  rows="7"
+                  placeholder="Collez ici un texte de cours, une procedure, une FAQ ou tout autre contenu textuel."
+                  class="w-full rounded-[1.5rem] border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                ></textarea>
+              </label>
+
+              <div class="flex flex-wrap gap-3">
+                <input
+                  id="manualDocName"
+                  type="text"
+                  value="note-manuel.txt"
+                  class="min-w-[220px] flex-1 rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+                />
+                <button
+                  id="addManualDocButton"
+                  class="rounded-2xl bg-pine px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  Ajouter le texte colle
+                </button>
+                <button
+                  id="clearDocsButton"
+                  class="rounded-2xl border border-slate-300 bg-white/85 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-white"
+                >
+                  Vider le corpus
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-6 grid gap-4 sm:grid-cols-3">
+              <div class="rounded-3xl border border-slate-200 bg-white/80 p-4">
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+                >
+                  Documents
+                </p>
+                <p id="docCount" class="mt-2 text-3xl font-bold text-slate-900">
+                  0
+                </p>
+              </div>
+              <div class="rounded-3xl border border-slate-200 bg-white/80 p-4">
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+                >
+                  Chunks
+                </p>
+                <p
+                  id="chunkCount"
+                  class="mt-2 text-3xl font-bold text-slate-900"
+                >
+                  0
+                </p>
+              </div>
+              <div class="rounded-3xl border border-slate-200 bg-white/80 p-4">
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+                >
+                  Vecteurs
+                </p>
+                <p
+                  id="vectorCount"
+                  class="mt-2 text-3xl font-bold text-slate-900"
+                >
+                  0
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3">
+              <button
+                id="previewChunkingButton"
+                class="rounded-2xl bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              >
+                Previsualiser le chunking
+              </button>
+              <button
+                id="indexButton"
+                class="rounded-2xl bg-ember px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-600"
+              >
+                Lancer l'indexation
+              </button>
+            </div>
+
+            <div
+              class="mt-6 rounded-[1.5rem] border border-slate-200 bg-white/75 p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3
+                  class="text-sm font-semibold uppercase tracking-[0.3em] text-slate-500"
+                >
+                  Documents charges
+                </h3>
+                <span id="docMeta" class="font-mono text-xs text-slate-500"
+                  >Aucun document.</span
+                >
+              </div>
+              <div id="documentList" class="mt-4 space-y-3"></div>
+            </div>
+          </div>
+
+          <div class="glass rounded-[2rem] p-6 shadow-soft sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.35em] text-slate-500"
+                >
+                  Indexing
+                </p>
+                <h2 class="mt-3 text-2xl font-bold">
+                  Visualiser la mini base vectorielle
+                </h2>
+              </div>
+              <span
+                id="dbBadge"
+                class="rounded-full border border-slate-300 bg-white/85 px-3 py-1 font-mono text-xs text-slate-600"
+              >
+                Base vide
+              </span>
+            </div>
+
+            <div class="mt-6 grid gap-4 sm:grid-cols-3">
+              <div class="rounded-3xl border border-slate-200 bg-white/80 p-4">
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+                >
+                  Dimension
+                </p>
+                <p
+                  id="embeddingDimension"
+                  class="mt-2 text-2xl font-bold text-slate-900"
+                >
+                  -
+                </p>
+              </div>
+              <div class="rounded-3xl border border-slate-200 bg-white/80 p-4">
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+                >
+                  Dernier lot
+                </p>
+                <p
+                  id="lastBatchInfo"
+                  class="mt-2 text-2xl font-bold text-slate-900"
+                >
+                  -
+                </p>
+              </div>
+              <div class="rounded-3xl border border-slate-200 bg-white/80 p-4">
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.25em] text-slate-500"
+                >
+                  Etat
+                </p>
+                <p
+                  id="indexingState"
+                  class="mt-2 text-lg font-bold text-slate-900"
+                >
+                  Pret
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="mt-6 rounded-[1.5rem] border border-slate-200 bg-slate-950 p-4 text-slate-100"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <h3
+                  class="font-mono text-xs uppercase tracking-[0.3em] text-slate-400"
+                >
+                  Journal du pipeline
+                </h3>
+                <button
+                  id="clearLogButton"
+                  class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  Vider
+                </button>
+              </div>
+              <div
+                id="pipelineLog"
+                class="custom-scroll mt-4 max-h-72 space-y-3 overflow-auto"
+              ></div>
+            </div>
+
+            <div
+              class="mt-6 rounded-[1.5rem] border border-slate-200 bg-white/75 p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3
+                  class="text-sm font-semibold uppercase tracking-[0.3em] text-slate-500"
+                >
+                  Apercu des chunks indexes
+                </h3>
+                <span
+                  id="chunkPreviewMeta"
+                  class="font-mono text-xs text-slate-500"
+                  >0 chunk</span
+                >
+              </div>
+              <div
+                id="chunkPreviewList"
+                class="custom-scroll mt-4 max-h-[28rem] space-y-3 overflow-auto"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <div class="glass rounded-[2rem] p-6 shadow-soft sm:p-7">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.35em] text-slate-500"
+                >
+                  Question / Reponse
+                </p>
+                <h2 class="mt-3 text-2xl font-bold">Interroger la base RAG</h2>
+              </div>
+              <span
+                class="rounded-full border border-lemon/40 bg-lemon/20 px-3 py-1 font-mono text-xs text-slate-700"
+              >
+                Retrieval + generation
+              </span>
+            </div>
+
+            <label class="mt-6 block">
+              <span class="mb-2 block text-sm font-medium text-slate-700"
+                >Votre question</span
+              >
+              <textarea
+                id="questionInput"
+                rows="5"
+                placeholder="Exemple: Quelles sont les etapes du processus d'indexation et quelles sources le justifient ?"
+                class="w-full rounded-[1.5rem] border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none focus:border-pine focus:ring-4 focus:ring-pine/10"
+              ></textarea>
+            </label>
+
+            <div class="mt-4 flex flex-wrap gap-3">
+              <button
+                id="retrieveButton"
+                class="rounded-2xl border border-slate-300 bg-white/85 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-white"
+              >
+                Tester uniquement le retrieval
+              </button>
+              <button
+                id="askButton"
+                class="rounded-2xl bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              >
+                Poser la question au RAG
+              </button>
+            </div>
+
+            <div
+              class="mt-6 rounded-[1.5rem] border border-slate-200 bg-white/75 p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3
+                  class="text-sm font-semibold uppercase tracking-[0.3em] text-slate-500"
+                >
+                  Passages recuperes
+                </h3>
+                <span
+                  id="retrievalMeta"
+                  class="wrap-anywhere font-mono text-xs text-slate-500"
+                  >Aucun retrieval.</span
+                >
+              </div>
+              <div id="retrievalList" class="mt-4 space-y-3"></div>
+            </div>
+
+            <div
+              class="mt-6 rounded-[1.5rem] border border-slate-200 bg-white/75 p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3
+                  class="text-sm font-semibold uppercase tracking-[0.3em] text-slate-500"
+                >
+                  Reponse generee
+                </h3>
+                <button
+                  id="copyAnswerButton"
+                  class="rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 hover:bg-white"
+                >
+                  Copier
+                </button>
+              </div>
+              <div
+                id="answerBox"
+                class="wrap-anywhere mt-4 rounded-[1.25rem] bg-slate-950 p-5 text-sm leading-7 text-slate-100"
+              >
+                Le systeme repondra ici en s'appuyant sur les chunks recuperes.
+              </div>
+              <div class="mt-4">
+                <h4 class="text-sm font-semibold text-slate-700">
+                  Sources utilisees
+                </h4>
+                <div id="sourceList" class="mt-3 space-y-3"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass rounded-[2rem] p-6 shadow-soft sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p
+                  class="font-mono text-xs uppercase tracking-[0.35em] text-slate-500"
+                >
+                  Prompts
+                </p>
+                <h2 class="mt-3 text-2xl font-bold">
+                  Voir ce qui est envoye au modele
+                </h2>
+              </div>
+              <span
+                class="rounded-full border border-slate-300 bg-white/85 px-3 py-1 font-mono text-xs text-slate-600"
+              >
+                Tres utile en formation
+              </span>
+            </div>
+
+            <div class="mt-6 grid gap-4">
+              <div>
+                <h3
+                  class="text-sm font-semibold uppercase tracking-[0.3em] text-slate-500"
+                >
+                  Prompt de retrieval / generation
+                </h3>
+                <pre
+                  id="promptView"
+                  class="custom-scroll wrap-anywhere mt-3 max-h-80 overflow-auto rounded-[1.5rem] bg-slate-950 p-4 font-mono text-xs leading-6 text-sky-100"
+                >
+Aucun prompt pour le moment.</pre
+                >
+              </div>
+              <div>
+                <h3
+                  class="text-sm font-semibold uppercase tracking-[0.3em] text-slate-500"
+                >
+                  Derniere reponse JSON brute
+                </h3>
+                <pre
+                  id="responseView"
+                  class="custom-scroll wrap-anywhere mt-3 max-h-80 overflow-auto rounded-[1.5rem] bg-slate-950 p-4 font-mono text-xs leading-6 text-emerald-100"
+                >
+Aucune reponse pour le moment.</pre
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const PROVIDERS = {
+        openai: {
+          label: "OpenAI",
+          baseUrl: "https://api.openai.com/v1",
+          embeddingModel: "text-embedding-3-small",
+          chatModel: "gpt-4.1-mini",
+          requiresApiKey: true
+        },
+        lmstudio: {
+          label: "LM Studio",
+          baseUrl: "http://127.0.0.1:1234/v1",
+          embeddingModel: "text-embedding-nomic-embed-text-v1.5",
+          chatModel: "qwen2.5-7b-instruct",
+          requiresApiKey: false
+        }
+      };
+
+      const STORAGE_KEY = "rag-demo-settings-v1";
+      const ALLOWED_TEXT_EXTENSIONS = new Set([
+        "txt",
+        "text",
+        "md",
+        "markdown",
+        "mdown",
+        "mkd",
+        "mkdn",
+        "csv",
+        "json",
+        "log"
+      ]);
+      const ALLOWED_TEXT_MIME_TYPES = new Set([
+        "application/json",
+        "text/markdown",
+        "text/x-markdown",
+        "application/markdown",
+        "application/x-markdown"
+      ]);
+
+      const state = {
+        provider: "openai",
+        documents: [],
+        chunks: [],
+        vectorStore: [],
+        lastRetrieved: [],
+        lastPrompt: "",
+        lastResponseJson: null,
+        embeddingDimension: null,
+        isIndexing: false,
+        isAnswering: false
+      };
+
+      const el = {
+        providerButtons: Array.from(document.querySelectorAll(".provider-btn")),
+        baseUrl: document.getElementById("baseUrl"),
+        apiKeyField: document.getElementById("apiKeyField"),
+        apiKey: document.getElementById("apiKey"),
+        embeddingModel: document.getElementById("embeddingModel"),
+        chatModel: document.getElementById("chatModel"),
+        chunkSize: document.getElementById("chunkSize"),
+        chunkOverlap: document.getElementById("chunkOverlap"),
+        topK: document.getElementById("topK"),
+        saveSettingsButton: document.getElementById("saveSettingsButton"),
+        loadSampleButton: document.getElementById("loadSampleButton"),
+        statusBox: document.getElementById("statusBox"),
+        fileInput: document.getElementById("fileInput"),
+        manualDocText: document.getElementById("manualDocText"),
+        manualDocName: document.getElementById("manualDocName"),
+        addManualDocButton: document.getElementById("addManualDocButton"),
+        clearDocsButton: document.getElementById("clearDocsButton"),
+        previewChunkingButton: document.getElementById("previewChunkingButton"),
+        indexButton: document.getElementById("indexButton"),
+        documentList: document.getElementById("documentList"),
+        docMeta: document.getElementById("docMeta"),
+        docCount: document.getElementById("docCount"),
+        chunkCount: document.getElementById("chunkCount"),
+        vectorCount: document.getElementById("vectorCount"),
+        embeddingDimension: document.getElementById("embeddingDimension"),
+        lastBatchInfo: document.getElementById("lastBatchInfo"),
+        indexingState: document.getElementById("indexingState"),
+        dbBadge: document.getElementById("dbBadge"),
+        pipelineLog: document.getElementById("pipelineLog"),
+        clearLogButton: document.getElementById("clearLogButton"),
+        chunkPreviewMeta: document.getElementById("chunkPreviewMeta"),
+        chunkPreviewList: document.getElementById("chunkPreviewList"),
+        questionInput: document.getElementById("questionInput"),
+        retrieveButton: document.getElementById("retrieveButton"),
+        askButton: document.getElementById("askButton"),
+        retrievalMeta: document.getElementById("retrievalMeta"),
+        retrievalList: document.getElementById("retrievalList"),
+        answerBox: document.getElementById("answerBox"),
+        copyAnswerButton: document.getElementById("copyAnswerButton"),
+        sourceList: document.getElementById("sourceList"),
+        promptView: document.getElementById("promptView"),
+        responseView: document.getElementById("responseView")
+      };
+
+      init();
+
+      function init() {
+        loadSettings();
+        bindEvents();
+        renderProviderButtons();
+        applyProviderDefaults(false);
+        refreshDocumentViews();
+        refreshChunkViews();
+        refreshRetrievalViews([]);
+        setStatus(
+          "Configurez le fournisseur, chargez des documents texte, puis lancez l'indexation."
+        );
+        appendLog(
+          "Info",
+          "Application prete. Aucun document indexe pour le moment."
+        );
+      }
+
+      function bindEvents() {
+        el.providerButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            const providerChanged = state.provider !== button.dataset.provider;
+            state.provider = button.dataset.provider;
+            renderProviderButtons();
+            applyProviderDefaults(true);
+            if (
+              providerChanged &&
+              (state.vectorStore.length > 0 || state.chunks.length > 0)
+            ) {
+              invalidateIndex(
+                "Le fournisseur a change. Reindexez avec ce moteur pour conserver une base homogene."
+              );
+            }
+          });
+        });
+
+        el.saveSettingsButton.addEventListener("click", () => {
+          saveSettings();
+          setStatus("Configuration sauvegardee dans localStorage.");
+        });
+
+        el.loadSampleButton.addEventListener("click", loadSampleDocuments);
+        el.fileInput.addEventListener("change", handleFileSelection);
+        el.addManualDocButton.addEventListener("click", handleManualDocument);
+        el.clearDocsButton.addEventListener("click", clearCorpus);
+        el.previewChunkingButton.addEventListener("click", previewChunking);
+        el.indexButton.addEventListener("click", runIndexing);
+        el.clearLogButton.addEventListener("click", () => {
+          el.pipelineLog.innerHTML = "";
+          appendLog("Info", "Journal reinitialise.");
+        });
+        el.retrieveButton.addEventListener("click", () =>
+          performRetrieval(false)
+        );
+        el.askButton.addEventListener("click", () => performRetrieval(true));
+        el.copyAnswerButton.addEventListener("click", copyAnswer);
+
+        [
+          el.baseUrl,
+          el.apiKey,
+          el.embeddingModel,
+          el.chatModel,
+          el.chunkSize,
+          el.chunkOverlap,
+          el.topK
+        ].forEach((input) => {
+          input.addEventListener("input", saveSettings);
+        });
+
+        [el.chunkSize, el.chunkOverlap].forEach((input) => {
+          input.addEventListener("input", () => {
+            if (state.vectorStore.length > 0 || state.chunks.length > 0) {
+              invalidateIndex(
+                "Les parametres de chunking ont change. Reindexez pour rester coherent."
+              );
+            }
+          });
+        });
+
+        el.embeddingModel.addEventListener("change", () => {
+          if (state.vectorStore.length > 0 || state.chunks.length > 0) {
+            invalidateIndex(
+              "Le modele d'embedding a change. Reindexez pour regenerer tous les vecteurs."
+            );
+          }
+        });
+      }
+
+      function renderProviderButtons() {
+        el.providerButtons.forEach((button) => {
+          const active = button.dataset.provider === state.provider;
+          button.className = active
+            ? "provider-btn rounded-3xl border border-ink bg-ink px-4 py-4 text-left text-white transition"
+            : "provider-btn rounded-3xl border border-slate-300 bg-white/85 px-4 py-4 text-left transition hover:border-ink";
+          const title = button.querySelector("span");
+          const description = button.querySelectorAll("span")[1];
+          title.className = active
+            ? "block text-base font-semibold text-white"
+            : "block text-base font-semibold text-slate-900";
+          description.className = active
+            ? "mt-1 block text-sm text-slate-200"
+            : "mt-1 block text-sm text-slate-600";
+        });
+      }
+
+      function applyProviderDefaults(forceOverwrite) {
+        const provider = PROVIDERS[state.provider];
+        const currentBaseUrl = el.baseUrl.value.trim();
+        const currentEmbeddingModel = el.embeddingModel.value.trim();
+        const currentChatModel = el.chatModel.value.trim();
+
+        if (forceOverwrite || !currentBaseUrl) {
+          el.baseUrl.value = provider.baseUrl;
+        }
+        if (forceOverwrite || !currentEmbeddingModel) {
+          el.embeddingModel.value = provider.embeddingModel;
+        }
+        if (forceOverwrite || !currentChatModel) {
+          el.chatModel.value = provider.chatModel;
+        }
+
+        el.apiKeyField.style.display = provider.requiresApiKey
+          ? "block"
+          : "none";
+
+        saveSettings();
+        setStatus(
+          provider.requiresApiKey
+            ? "Mode OpenAI actif. Pensez a renseigner votre cle API avant d'indexer ou de poser une question."
+            : "Mode LM Studio actif. Verifiez que le serveur local compatible OpenAI est demarre."
+        );
+        appendLog(
+          "Config",
+          `Fournisseur actif: ${provider.label}. Endpoint ${normalizeBaseUrl(el.baseUrl.value)}.`
+        );
+      }
+
+      function loadSettings() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const saved = raw ? safeParseJson(raw, {}) : {};
+
+        state.provider =
+          saved.provider && PROVIDERS[saved.provider]
+            ? saved.provider
+            : "openai";
+        el.apiKey.value = saved.apiKey || "";
+        el.baseUrl.value = saved.baseUrl || "";
+        el.embeddingModel.value = saved.embeddingModel || "";
+        el.chatModel.value = saved.chatModel || "";
+        el.chunkSize.value = saved.chunkSize || 500;
+        el.chunkOverlap.value = saved.chunkOverlap || 80;
+        el.topK.value = saved.topK || 4;
+      }
+
+      function saveSettings() {
+        const payload = {
+          provider: state.provider,
+          apiKey: el.apiKey.value.trim(),
+          baseUrl: normalizeBaseUrl(el.baseUrl.value),
+          embeddingModel: el.embeddingModel.value.trim(),
+          chatModel: el.chatModel.value.trim(),
+          chunkSize: toPositiveInt(el.chunkSize.value, 500),
+          chunkOverlap: toNonNegativeInt(el.chunkOverlap.value, 80),
+          topK: toPositiveInt(el.topK.value, 4)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      }
+
+      async function handleFileSelection(event) {
+        const files = Array.from(event.target.files || []);
+        if (files.length === 0) {
+          return;
+        }
+
+        let added = 0;
+
+        for (const file of files) {
+          const fileValidation = inspectAllowedTextFile(file);
+          if (!fileValidation.allowed) {
+            appendLog(
+              "Reject",
+              `Fichier ignore: ${file.name}. ${fileValidation.reason}`
+            );
+            continue;
+          }
+
+          const content = await file.text();
+          const text = normalizeDocumentText(content);
+          if (!text) {
+            appendLog(
+              "Reject",
+              `Fichier ignore: ${file.name}. Le contenu est vide apres nettoyage.`
+            );
+            continue;
+          }
+
+          addDocument({
+            name: file.name,
+            text,
+            source: "file"
+          });
+          added += 1;
+        }
+
+        event.target.value = "";
+
+        if (added > 0) {
+          setStatus(`${added} document(s) ajoute(s) au corpus.`);
+          appendLog("Corpus", `${added} fichier(s) texte ajoute(s) au corpus.`);
+        } else {
+          setStatus("Aucun fichier texte valide n'a ete ajoute.", true);
+        }
+      }
+
+      function handleManualDocument() {
+        const name = (
+          el.manualDocName.value.trim() || "note-manuel.txt"
+        ).replace(/\s+/g, "-");
+        const text = normalizeDocumentText(el.manualDocText.value);
+
+        if (!text) {
+          setStatus("Collez un document texte avant de l'ajouter.", true);
+          return;
+        }
+
+        addDocument({ name, text, source: "manual" });
+        el.manualDocText.value = "";
+        setStatus(`Document manuel ajoute: ${name}.`);
+        appendLog("Corpus", `Document manuel ajoute: ${name}.`);
+      }
+
+      function addDocument({ name, text, source }) {
+        if (state.vectorStore.length > 0 || state.chunks.length > 0) {
+          invalidateIndex(
+            "Le corpus a change. La base vectorielle precedente a ete invalidee."
+          );
+        }
+
+        state.documents.push({
+          id: crypto.randomUUID(),
+          name,
+          text,
+          source,
+          charCount: text.length,
+          wordCount: countWords(text)
+        });
+        refreshDocumentViews();
+      }
+
+      function clearCorpus() {
+        state.documents = [];
+        invalidateIndex();
+        refreshDocumentViews();
+        setStatus("Corpus, chunks et base vectorielle reinitialises.");
+        appendLog(
+          "Corpus",
+          "Le corpus et la mini base vectorielle ont ete vides."
+        );
+      }
+
+      function invalidateIndex(message = "") {
+        state.chunks = [];
+        state.vectorStore = [];
+        state.lastRetrieved = [];
+        state.embeddingDimension = null;
+        el.lastBatchInfo.textContent = "-";
+        el.indexingState.textContent = "Pret";
+        refreshChunkViews();
+        refreshRetrievalViews([]);
+        resetAnswerArea();
+
+        if (message) {
+          setStatus(message);
+          appendLog("Reset", message);
+        }
+      }
+
+      function refreshDocumentViews() {
+        el.docCount.textContent = String(state.documents.length);
+        const totalChars = state.documents.reduce(
+          (sum, doc) => sum + doc.charCount,
+          0
+        );
+        el.docMeta.textContent = state.documents.length
+          ? `${state.documents.length} doc(s) | ${totalChars.toLocaleString("fr-FR")} caracteres`
+          : "Aucun document.";
+
+        el.documentList.innerHTML = "";
+
+        if (state.documents.length === 0) {
+          el.documentList.innerHTML =
+            '<p class="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-5 text-sm text-slate-500">Aucun document charge pour le moment.</p>';
+          return;
+        }
+
+        state.documents.forEach((doc, index) => {
+          const card = document.createElement("article");
+          card.className =
+            "rounded-[1.25rem] border border-slate-200 bg-white/85 p-4";
+          card.innerHTML = `
+						<div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+								<p class="font-semibold text-slate-900">${escapeHtml(doc.name)}</p>
+              <p class="wrap-anywhere mt-1 text-xs text-slate-500">Source: ${doc.source} | ${doc.wordCount} mots | ${doc.charCount} caracteres</p>
+							</div>
+							<span class="rounded-full bg-slate-100 px-3 py-1 font-mono text-xs text-slate-600">DOC ${index + 1}</span>
+						</div>
+          <p class="wrap-anywhere mt-3 text-sm leading-6 text-slate-700">${escapeHtml(truncateText(doc.text, 220))}</p>
+					`;
+          el.documentList.appendChild(card);
+        });
+      }
+
+      function previewChunking() {
+        if (state.documents.length === 0) {
+          setStatus("Chargez d'abord au moins un document texte.", true);
+          return;
+        }
+
+        const options = getChunkingOptions();
+        if (options.chunkOverlap >= options.chunkSize) {
+          setStatus(
+            "L'overlap doit etre strictement inferieur au chunk size.",
+            true
+          );
+          return;
+        }
+
+        invalidateIndex();
+        state.chunks = buildChunks(state.documents, options);
+        refreshChunkViews();
+        setStatus(
+          `${state.chunks.length} chunk(s) generes pour previsualisation.`
+        );
+        appendLog(
+          "Chunking",
+          `${state.chunks.length} chunk(s) generes avec size ${options.chunkSize} et overlap ${options.chunkOverlap}.`
+        );
+      }
+
+      async function runIndexing() {
+        if (state.isIndexing) {
+          return;
+        }
+
+        if (state.documents.length === 0) {
+          setStatus(
+            "Ajoutez des documents avant de lancer l'indexation.",
+            true
+          );
+          return;
+        }
+
+        const options = getChunkingOptions();
+        if (options.chunkOverlap >= options.chunkSize) {
+          setStatus(
+            "L'overlap doit etre strictement inferieur au chunk size.",
+            true
+          );
+          return;
+        }
+
+        try {
+          validateProviderSettings();
+        } catch (error) {
+          setStatus(error.message, true);
+          return;
+        }
+
+        state.isIndexing = true;
+        el.indexButton.disabled = true;
+        el.indexButton.textContent = "Indexation en cours...";
+        el.indexingState.textContent = "Indexation";
+        setStatus("Chunking puis calcul des embeddings en cours...");
+
+        state.chunks = buildChunks(state.documents, options);
+        state.vectorStore = [];
+        refreshChunkViews();
+        appendLog(
+          "Chunking",
+          `${state.chunks.length} chunk(s) prets pour l'indexation.`
+        );
+
+        let processed = 0;
+        const total = state.chunks.length;
+
+        try {
+          for (const chunk of state.chunks) {
+            appendLog(
+              "Embedding",
+              `Chunk ${chunk.label}: appel au modele ${el.embeddingModel.value.trim()}.`
+            );
+            const vector = await requestEmbedding(chunk.text);
+            state.embeddingDimension = vector.length;
+            state.vectorStore.push({
+              ...chunk,
+              embedding: vector
+            });
+            processed += 1;
+            el.lastBatchInfo.textContent = `${processed}/${total}`;
+            setStatus(
+              `Indexation en cours: ${processed}/${total} chunk(s) vectorises.`
+            );
+            refreshChunkViews();
+          }
+
+          el.indexingState.textContent = "Indexe";
+          el.embeddingDimension.textContent = state.embeddingDimension || "-";
+          el.dbBadge.textContent = `Base locale: ${state.vectorStore.length} vecteurs`;
+          setStatus(
+            `Indexation terminee. ${state.vectorStore.length} vecteurs sont disponibles dans la base locale.`
+          );
+          appendLog(
+            "DB",
+            `${state.vectorStore.length} chunk(s) stockes dans la mini base vectorielle locale.`
+          );
+        } catch (error) {
+          el.indexingState.textContent = "Erreur";
+          setStatus(`Echec de l'indexation: ${error.message}`, true);
+          appendLog("Erreur", `Indexation interrompue: ${error.message}`);
+        } finally {
+          state.isIndexing = false;
+          el.indexButton.disabled = false;
+          el.indexButton.textContent = "Lancer l'indexation";
+          refreshChunkViews();
+        }
+      }
+
+      function refreshChunkViews() {
+        el.chunkCount.textContent = String(state.chunks.length);
+        el.vectorCount.textContent = String(state.vectorStore.length);
+        el.embeddingDimension.textContent = state.embeddingDimension || "-";
+        el.chunkPreviewMeta.textContent = `${state.chunks.length} chunk(s) | ${state.vectorStore.length} vecteur(s)`;
+        el.dbBadge.textContent = state.vectorStore.length
+          ? `Base locale: ${state.vectorStore.length} vecteurs`
+          : "Base vide";
+
+        const vectorMap = new Map(
+          state.vectorStore.map((item) => [item.id, item])
+        );
+        el.chunkPreviewList.innerHTML = "";
+
+        if (state.chunks.length === 0) {
+          el.chunkPreviewList.innerHTML =
+            '<p class="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-5 text-sm text-slate-500">Previsualisez le chunking ou lancez l\'indexation pour voir les morceaux ici.</p>';
+          return;
+        }
+
+        state.chunks.forEach((chunk) => {
+          const indexed = vectorMap.has(chunk.id);
+          const vector = vectorMap.get(chunk.id);
+          const preview = vector
+            ? vector.embedding
+                .slice(0, 6)
+                .map((value) => value.toFixed(3))
+                .join(", ")
+            : "-";
+          const card = document.createElement("article");
+          card.className =
+            "rounded-[1.25rem] border border-slate-200 bg-white/85 p-4";
+          card.innerHTML = `
+						<div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+								<p class="font-semibold text-slate-900">${escapeHtml(chunk.label)}</p>
+              <p class="wrap-anywhere mt-1 text-xs text-slate-500">${escapeHtml(chunk.documentName)} | positions ${chunk.start}-${chunk.end} | ${chunk.charCount} caracteres</p>
+							</div>
+							<span class="rounded-full ${indexed ? "bg-pine/10 text-pine border border-pine/20" : "bg-slate-100 text-slate-600 border border-slate-200"} px-3 py-1 font-mono text-xs">
+								${indexed ? "vectorise" : "en attente"}
+							</span>
+						</div>
+          <p class="wrap-anywhere mt-3 text-sm leading-6 text-slate-700">${escapeHtml(chunk.text)}</p>
+          <p class="wrap-anywhere mt-3 font-mono text-xs text-slate-500">Embedding[0..5]: ${preview}</p>
+					`;
+          el.chunkPreviewList.appendChild(card);
+        });
+      }
+
+      async function performRetrieval(shouldGenerate) {
+        if (state.isAnswering) {
+          return;
+        }
+
+        if (state.vectorStore.length === 0) {
+          setStatus(
+            "La base vectorielle est vide. Lancez d'abord l'indexation.",
+            true
+          );
+          return;
+        }
+
+        const question = el.questionInput.value.trim();
+        if (!question) {
+          setStatus(
+            "Saisissez une question avant de lancer le retrieval.",
+            true
+          );
+          return;
+        }
+
+        try {
+          validateProviderSettings();
+        } catch (error) {
+          setStatus(error.message, true);
+          return;
+        }
+
+        state.isAnswering = true;
+        el.askButton.disabled = true;
+        el.retrieveButton.disabled = true;
+        el.askButton.textContent = shouldGenerate
+          ? "Generation en cours..."
+          : "Poser la question au RAG";
+        setStatus(
+          shouldGenerate
+            ? "Embedding de la question, retrieval puis generation en cours..."
+            : "Embedding de la question puis retrieval en cours..."
+        );
+
+        try {
+          appendLog("Query", `Question utilisateur: ${question}`);
+          const questionEmbedding = await requestEmbedding(question);
+          appendLog(
+            "Retrieve",
+            "Calcul des similarites cosinus sur la base vectorielle locale."
+          );
+          const topK = toPositiveInt(el.topK.value, 4);
+          const retrieved = rankChunks(
+            questionEmbedding,
+            state.vectorStore,
+            topK
+          );
+          state.lastRetrieved = retrieved;
+          refreshRetrievalViews(retrieved);
+
+          if (!shouldGenerate) {
+            setStatus(
+              `${retrieved.length} chunk(s) recuperes. Vous pouvez maintenant lancer la generation.`
+            );
+            appendLog(
+              "Retrieve",
+              `${retrieved.length} chunk(s) classes par similarite.`
+            );
+            return;
+          }
+
+          const promptBundle = buildRagPrompt(question, retrieved);
+          state.lastPrompt = promptBundle.fullPrompt;
+          el.promptView.textContent = state.lastPrompt;
+          appendLog(
+            "Prompt",
+            `Prompt construit avec ${retrieved.length} source(s).`
+          );
+          const answer = await requestChat(promptBundle.messages);
+          state.lastResponseJson = answer.raw;
+          el.responseView.textContent = JSON.stringify(answer.raw, null, 2);
+          el.answerBox.textContent = answer.text;
+          renderSources(retrieved);
+          setStatus("Reponse RAG generee avec succes.");
+          appendLog(
+            "Answer",
+            "Reponse generee puis affichee avec ses sources utilisees."
+          );
+        } catch (error) {
+          setStatus(
+            `Echec du retrieval ou de la generation: ${error.message}`,
+            true
+          );
+          appendLog(
+            "Erreur",
+            `Retrieval / generation en echec: ${error.message}`
+          );
+        } finally {
+          state.isAnswering = false;
+          el.askButton.disabled = false;
+          el.retrieveButton.disabled = false;
+          el.askButton.textContent = "Poser la question au RAG";
+        }
+      }
+
+      function refreshRetrievalViews(retrieved) {
+        el.retrievalList.innerHTML = "";
+        el.retrievalMeta.textContent = retrieved.length
+          ? `${retrieved.length} source(s) recuperes.`
+          : "Aucun retrieval.";
+
+        if (retrieved.length === 0) {
+          el.retrievalList.innerHTML =
+            '<p class="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-5 text-sm text-slate-500">Le classement des passages apparaitra ici apres un retrieval.</p>';
+          renderSources([]);
+          return;
+        }
+
+        retrieved.forEach((item, index) => {
+          const percentage = Math.max(6, Math.round(item.score * 100));
+          const card = document.createElement("article");
+          card.className =
+            "rounded-[1.25rem] border border-slate-200 bg-white/85 p-4";
+          card.innerHTML = `
+						<div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+								<p class="font-semibold text-slate-900">[S${index + 1}] ${escapeHtml(item.documentName)} - ${escapeHtml(item.label)}</p>
+              <p class="wrap-anywhere mt-1 text-xs text-slate-500">Score cosinus: ${item.score.toFixed(4)} | positions ${item.start}-${item.end}</p>
+							</div>
+							<span class="rounded-full border border-lemon/40 bg-lemon/20 px-3 py-1 font-mono text-xs text-slate-700">rang ${index + 1}</span>
+						</div>
+						<div class="relative metric-bar mt-3 h-3 overflow-hidden rounded-full bg-slate-200">
+              <div class="h-full rounded-full bg-gradient-to-r from-pine via-lemon to-ember" style="width: ${Math.min(100, percentage)}%"></div>
+						</div>
+          <p class="wrap-anywhere mt-3 text-sm leading-6 text-slate-700">${escapeHtml(item.text)}</p>
+					`;
+          el.retrievalList.appendChild(card);
+        });
+
+        renderSources(retrieved);
+      }
+
+      function renderSources(retrieved) {
+        el.sourceList.innerHTML = "";
+
+        if (retrieved.length === 0) {
+          el.sourceList.innerHTML =
+            '<p class="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-4 text-sm text-slate-500">Les sources citees apparaitront ici.</p>';
+          return;
+        }
+
+        retrieved.forEach((item, index) => {
+          const node = document.createElement("div");
+          node.className =
+            "rounded-[1.25rem] border border-slate-200 bg-white/85 p-4";
+          node.innerHTML = `
+					<p class="wrap-anywhere font-semibold text-slate-900">[S${index + 1}] ${escapeHtml(item.documentName)}</p>
+					<p class="wrap-anywhere mt-1 text-xs text-slate-500">Chunk ${escapeHtml(item.label)} | score ${item.score.toFixed(4)}</p>
+					<p class="wrap-anywhere mt-3 text-sm leading-6 text-slate-700">${escapeHtml(truncateText(item.text, 280))}</p>
+					`;
+          el.sourceList.appendChild(node);
+        });
+      }
+
+      function resetAnswerArea() {
+        el.answerBox.textContent =
+          "Le systeme repondra ici en s'appuyant sur les chunks recuperes.";
+        el.promptView.textContent = "Aucun prompt pour le moment.";
+        el.responseView.textContent = "Aucune reponse pour le moment.";
+        renderSources([]);
+      }
+
+      async function requestEmbedding(input) {
+        const baseUrl = normalizeBaseUrl(el.baseUrl.value);
+        const model = el.embeddingModel.value.trim();
+
+        const payload = {
+          model,
+          input
+        };
+
+        const response = await fetch(`${baseUrl}/embeddings`, {
+          method: "POST",
+          headers: buildHeaders(),
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(
+            data?.error?.message || `Erreur embeddings HTTP ${response.status}`
+          );
+        }
+
+        const vector = data?.data?.[0]?.embedding;
+        if (!Array.isArray(vector)) {
+          throw new Error(
+            "Le fournisseur n'a pas retourne de vecteur d'embedding exploitable."
+          );
+        }
+
+        return vector;
+      }
+
+      async function requestChat(messages) {
+        const baseUrl = normalizeBaseUrl(el.baseUrl.value);
+        const model = el.chatModel.value.trim();
+
+        const payload = {
+          model,
+          temperature: 0.2,
+          messages
+        };
+
+        const response = await fetch(`${baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: buildHeaders(),
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(
+            data?.error?.message || `Erreur chat HTTP ${response.status}`
+          );
+        }
+
+        const text = data?.choices?.[0]?.message?.content;
+        if (typeof text !== "string" || !text.trim()) {
+          throw new Error(
+            "La reponse du modele de chat est vide ou dans un format inattendu."
+          );
+        }
+
+        return {
+          text: text.trim(),
+          raw: data
+        };
+      }
+
+      function buildHeaders() {
+        const headers = {
+          "Content-Type": "application/json"
+        };
+        const apiKey = el.apiKey.value.trim();
+        if (apiKey) {
+          headers.Authorization = `Bearer ${apiKey}`;
+        }
+        return headers;
+      }
+
+      function validateProviderSettings() {
+        const provider = PROVIDERS[state.provider];
+        const baseUrl = normalizeBaseUrl(el.baseUrl.value);
+        const embeddingModel = el.embeddingModel.value.trim();
+        const chatModel = el.chatModel.value.trim();
+        const apiKey = el.apiKey.value.trim();
+
+        if (!baseUrl) {
+          throw new Error("Veuillez renseigner une Base URL valide.");
+        }
+        if (!embeddingModel) {
+          throw new Error("Veuillez renseigner le modele d'embedding.");
+        }
+        if (!chatModel) {
+          throw new Error("Veuillez renseigner le modele de chat.");
+        }
+        if (provider.requiresApiKey && !apiKey) {
+          throw new Error("La cle API est obligatoire en mode OpenAI.");
+        }
+      }
+
+      function buildChunks(documents, { chunkSize, chunkOverlap }) {
+        const chunks = [];
+        let chunkNumber = 0;
+
+        documents.forEach((document) => {
+          const text = document.text;
+          let start = 0;
+
+          while (start < text.length) {
+            const maxEnd = Math.min(start + chunkSize, text.length);
+            let end = maxEnd;
+
+            if (end < text.length) {
+              const boundary = text.lastIndexOf(" ", end);
+              if (boundary > start + Math.floor(chunkSize * 0.55)) {
+                end = boundary;
+              }
+            }
+
+            const chunkText = text.slice(start, end).trim();
+            if (chunkText) {
+              chunkNumber += 1;
+              chunks.push({
+                id: `chunk-${chunkNumber}`,
+                documentId: document.id,
+                documentName: document.name,
+                label: `CHUNK-${String(chunkNumber).padStart(3, "0")}`,
+                chunkIndex: chunkNumber - 1,
+                start,
+                end,
+                text: chunkText,
+                charCount: chunkText.length
+              });
+            }
+
+            if (end >= text.length) {
+              break;
+            }
+
+            start = Math.max(end - chunkOverlap, 0);
+          }
+        });
+
+        return chunks;
+      }
+
+      function rankChunks(questionEmbedding, vectorStore, topK) {
+        return vectorStore
+          .map((chunk) => ({
+            ...chunk,
+            score: cosineSimilarity(questionEmbedding, chunk.embedding)
+          }))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, topK);
+      }
+
+      function buildRagPrompt(question, retrieved) {
+        const sourceBlocks = retrieved
+          .map((item, index) => {
+            return `[S${index + 1}] Document: ${item.documentName}\nChunk: ${item.label}\nScore: ${item.score.toFixed(4)}\nContenu:\n${item.text}`;
+          })
+          .join("\n\n---\n\n");
+
+        const systemPrompt = [
+          "Tu es un assistant RAG pedagogique.",
+          "Reponds uniquement a partir des sources fournies.",
+          "Si une information manque dans les sources, dis-le explicitement.",
+          "Cite les sources inline sous la forme [S1], [S2], etc.",
+          "Termine par une ligne 'Sources: ...' listant les identifiants utilises."
+        ].join(" ");
+
+        const userPrompt = [
+          `Question: ${question}`,
+          "",
+          "Sources disponibles:",
+          sourceBlocks,
+          "",
+          "Produis une reponse concise mais pedagogique, structuree en 2 ou 3 paragraphes si necessaire."
+        ].join("\n");
+
+        return {
+          fullPrompt: `SYSTEM\n${systemPrompt}\n\nUSER\n${userPrompt}`,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt }
+          ]
+        };
+      }
+
+      function appendLog(tag, message) {
+        const line = document.createElement("div");
+        line.className =
+          "rounded-2xl border border-white/10 bg-white/5 px-4 py-3";
+        line.innerHTML = `
+					<div class="flex items-center justify-between gap-3">
+						<span class="font-mono text-xs uppercase tracking-[0.25em] text-sky-200">${escapeHtml(tag)}</span>
+						<span class="font-mono text-[11px] text-slate-400">${new Date().toLocaleTimeString("fr-FR")}</span>
+					</div>
+					<p class="wrap-anywhere mt-2 text-sm leading-6 text-slate-100">${escapeHtml(message)}</p>
+				`;
+        el.pipelineLog.prepend(line);
+      }
+
+      function setStatus(message, isError = false) {
+        el.statusBox.textContent = message;
+        el.statusBox.className = isError
+          ? "rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          : "rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-700";
+      }
+
+      function loadSampleDocuments() {
+        state.documents = [];
+        invalidateIndex();
+        const samples = [
+          {
+            name: "guide-rag.txt",
+            source: "sample",
+            text: "Le Retrieval Augmented Generation, ou RAG, combine une recherche d'information dans une base documentaire et une generation de texte par un modele de langage. La premiere etape consiste a ingerer des documents. Ensuite, on les decoupe en chunks, c'est-a-dire en fragments plus petits. Chaque chunk est converti en embedding pour etre compare semantiquement a une question utilisateur."
+          },
+          {
+            name: "procedure-indexation.txt",
+            source: "sample",
+            text: "L'indexation suit souvent quatre temps. D'abord, le document brut est nettoye. Ensuite, il est decoupe avec un chunk size et un overlap. Puis chaque chunk est envoye a un modele d'embedding. Enfin, le resultat est stocke dans une base vectorielle avec des metadonnees: nom du document, identifiant du chunk, position du passage et vecteur numerique."
+          },
+          {
+            name: "bonnes-pratiques-rag.txt",
+            source: "sample",
+            text: "Au moment de la question, on calcule l'embedding de la requete. On compare cet embedding avec ceux des chunks indexes a l'aide d'une mesure de similarite, par exemple le cosinus. On garde ensuite les meilleurs chunks, souvent appeles top-k. Le modele de chat recupere la question et le contexte issu de ces chunks. Il doit citer ses sources pour rendre la reponse verifiable."
+          }
+        ];
+
+        samples.forEach((sample) => addDocument(sample));
+        previewChunking();
+        setStatus(
+          "Exemples charges. Vous pouvez lancer l'indexation ou poser vos propres documents."
+        );
+        appendLog(
+          "Corpus",
+          "Jeu d'exemples pedagogiques charge dans le corpus."
+        );
+      }
+
+      function getChunkingOptions() {
+        return {
+          chunkSize: toPositiveInt(el.chunkSize.value, 500),
+          chunkOverlap: toNonNegativeInt(el.chunkOverlap.value, 80)
+        };
+      }
+
+      function normalizeBaseUrl(value) {
+        return String(value || "")
+          .trim()
+          .replace(/\/$/, "");
+      }
+
+      function normalizeDocumentText(text) {
+        return String(text || "")
+          .replace(/^\uFEFF/, "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\t/g, " ")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+      }
+
+      function inspectAllowedTextFile(file) {
+        const name = (file.name || "").toLowerCase();
+        const mime = (file.type || "").toLowerCase();
+        const extension = name.includes(".") ? name.split(".").pop() : "";
+        const extensionOk = ALLOWED_TEXT_EXTENSIONS.has(extension);
+        const mimeOk =
+          mime.startsWith("text/") || ALLOWED_TEXT_MIME_TYPES.has(mime);
+
+        if (extensionOk || mimeOk) {
+          return { allowed: true, reason: "" };
+        }
+
+        return {
+          allowed: false,
+          reason: mime
+            ? `Type detecte: ${mime}. Extensions autorisees: .txt, .text, .md, .markdown, .mdown, .mkd, .mkdn, .csv, .json, .log.`
+            : "Aucun type MIME fourni par le navigateur et extension non reconnue. Extensions autorisees: .txt, .text, .md, .markdown, .mdown, .mkd, .mkdn, .csv, .json, .log."
+        };
+      }
+
+      function cosineSimilarity(a, b) {
+        let dot = 0;
+        let normA = 0;
+        let normB = 0;
+        const length = Math.min(a.length, b.length);
+
+        for (let i = 0; i < length; i += 1) {
+          dot += a[i] * b[i];
+          normA += a[i] * a[i];
+          normB += b[i] * b[i];
+        }
+
+        if (normA === 0 || normB === 0) {
+          return 0;
+        }
+
+        return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+      }
+
+      function toPositiveInt(value, fallback) {
+        const parsed = Number.parseInt(value, 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+      }
+
+      function toNonNegativeInt(value, fallback) {
+        const parsed = Number.parseInt(value, 10);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+      }
+
+      function countWords(text) {
+        return text.trim() ? text.trim().split(/\s+/).length : 0;
+      }
+
+      function truncateText(text, maxLength) {
+        return text.length <= maxLength
+          ? text
+          : `${text.slice(0, maxLength).trim()}...`;
+      }
+
+      function safeParseJson(value, fallback) {
+        try {
+          return JSON.parse(value);
+        } catch {
+          return fallback;
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      async function copyAnswer() {
+        const content = el.answerBox.textContent.trim();
+        if (
+          !content ||
+          content ===
+            "Le systeme repondra ici en s'appuyant sur les chunks recuperes."
+        ) {
+          setStatus("Aucune reponse a copier pour le moment.", true);
+          return;
+        }
+
+        try {
+          await navigator.clipboard.writeText(content);
+          setStatus("Reponse copiee dans le presse-papiers.");
+        } catch {
+          setStatus(
+            "La copie automatique a echoue. Vous pouvez copier le texte manuellement.",
+            true
+          );
+        }
+      }
+    </script>
+  </body>
+</html>
